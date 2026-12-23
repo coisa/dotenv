@@ -4,7 +4,7 @@ name: dotenv
 
 services:
   php:
-    type: php:7.4
+    type: php:8.3
     via: cli
     build_as_root:
       - docker-php-ext-enable xdebug
