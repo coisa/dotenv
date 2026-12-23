@@ -37,7 +37,7 @@ $dotenv = new Dotenv();
 $dotenv->usePutenv();
 
 foreach ($dotenvFiles as $dotenvFile) {
-    if (file_exists($dotenvFile)) {
+    if (file_exists($dotenvFile) || is_file($dotenvFile . '.dist')) {
         $dotenv->loadEnv($dotenvFile);
     }
 }
