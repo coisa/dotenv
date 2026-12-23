@@ -29,9 +29,41 @@ final class AutoloadTest extends TestCase
         self::assertNotNull(getenv('DOTENV_FILE'));
     }
 
-    public function testAutoloadWillLoadDotEnvDistFile(): void
+    /**
+     * @runInSeparateProcess
+     */
+    public function testConsumerFileSelection(): void
     {
-        self::assertNotNull(getenv('DOTENV_DIST_FILE'));
+        $root = sys_get_temp_dir() . '/dotenv-' . bin2hex(random_bytes(8));
+        $config = $root . '/vendor/coisa/dotenv/config';
+        mkdir($config, 0o700, true);
+        copy(\dirname(__DIR__) . '/config/autoload.php', $config . '/autoload.php');
+
+        try {
+            foreach (['none' => false, 'dist' => 'dist', 'base' => 'base', 'both' => 'base'] as $case => $value) {
+                $key = 'DOTENV_FIXTURE_' . strtoupper($case);
+                if ('dist' === $case || 'both' === $case) {
+                    file_put_contents($root . '/.env.dist', $key . '=dist');
+                }
+                if ('base' === $case || 'both' === $case) {
+                    file_put_contents($root . '/.env', $key . '=base');
+                }
+
+                require $config . '/autoload.php';
+                self::assertSame($value, getenv($key));
+                foreach (glob($root . '/.env*') as $file) {
+                    unlink($file);
+                }
+            }
+        } finally {
+            unlink($config . '/autoload.php');
+            foreach (glob($root . '/.env*') as $file) {
+                unlink($file);
+            }
+            for ($dir = $config; $dir !== \dirname($root); $dir = \dirname($dir)) {
+                rmdir($dir);
+            }
+        }
     }
 
     public function testAutoloadWillLoadDotEnvLocalFile(): void
